@@ -5,6 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [features]
+pqc-flight-v2 = []
+airgap-admission = []
 default = []
 experimental-mesh = []
 experimental-qr = []

@@ -49,3 +49,9 @@ pub const fn estimate_runtime_hours(usable_mwh: u64, avg_mw: u64) -> u64 {
 pub const fn hex_qr_chars(frame_bytes: usize) -> usize {
     frame_bytes * 2
 }
+
+#[cfg(feature = "airgap-admission")]
+pub mod airgap;
+
+#[cfg(feature = "pqc-flight-v2")]
+pub mod pqc_frame_v2;
