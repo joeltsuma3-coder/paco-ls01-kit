@@ -1,4 +1,5 @@
 #![no_std]
+#![forbid(unsafe_code)]
 
 pub const TRIPWIRE_LEN: usize = 1;
 pub const PLC_LEN: usize = 27;

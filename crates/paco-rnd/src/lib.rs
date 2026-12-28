@@ -1,4 +1,5 @@
 #![no_std]
+#![forbid(unsafe_code)]
 
 pub const MESH_RND_LEN: usize = 109;
 
