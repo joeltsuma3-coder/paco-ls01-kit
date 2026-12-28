@@ -103,3 +103,4 @@ pub fn verify_wire_lengths(
         && telemetry.len() == TELEMETRY_LEN
         && receipt.len() == RECEIPT_LEN
 }
+pub mod witness;

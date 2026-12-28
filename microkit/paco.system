@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<system>
+    <memory_region name="proposal_ring" size="0x1000" />
+    <memory_region name="receipt_ring"  size="0x1000" />
+    <memory_region name="actuator_cmd"  size="0x1000" />
+
+    <protection_domain name="paco_rnd_pd" priority="100">
+        <program_image path="paco_rnd.elf" />
+        <map mr="proposal_ring" vaddr="0x4000000" perms="rw" cached="true" />
+        <map mr="receipt_ring"  vaddr="0x4001000" perms="r"  cached="true" />
+    </protection_domain>
+
+    <protection_domain name="paco_core_pd" priority="200">
+        <program_image path="paco_core.elf" />
+        <map mr="proposal_ring" vaddr="0x4000000" perms="r"  cached="true" />
+        <map mr="receipt_ring"  vaddr="0x4001000" perms="rw" cached="true" />
+        <map mr="actuator_cmd"  vaddr="0x4002000" perms="rw" cached="true" />
+    </protection_domain>
+
+    <protection_domain name="actuator_pd" priority="250">
+        <program_image path="actuator_wd.elf" />
+        <map mr="actuator_cmd"  vaddr="0x4002000" perms="r"  cached="true" />
+    </protection_domain>
+
+    <channel>
+        <end pd="paco_rnd_pd"  id="1" />
+        <end pd="paco_core_pd" id="1" />
+    </channel>
+    <channel>
+        <end pd="paco_core_pd" id="2" />
+        <end pd="actuator_pd"  id="2" />
+    </channel>
+</system>
