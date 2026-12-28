@@ -1,4 +1,3 @@
-#![no_std]
 #![forbid(unsafe_code)]
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

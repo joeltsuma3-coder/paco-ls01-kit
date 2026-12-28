@@ -1,6 +1,7 @@
-pub mod pds;
 #![no_std]
 #![forbid(unsafe_code)]
+
+pub mod pds;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VetoReason {
