@@ -20,6 +20,6 @@
 
     <channel>
         <end pd="paco_core" id="2" />
-        <end pd="actuator" id="1" />
+        <end pd="actuator" id="2" />
     </channel>
 </system>
