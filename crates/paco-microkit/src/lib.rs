@@ -1,3 +1,4 @@
+pub mod pds;
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -142,5 +143,3 @@ mod tests {
         assert!(!act.apply(token)); // replay rejected
     }
 }
-
-pub mod pds;
