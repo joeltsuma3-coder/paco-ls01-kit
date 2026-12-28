@@ -32,6 +32,11 @@ pub mod paco_rnd_pd {
     pub struct State {
         pub next_seq: u64,
 
+    impl core::default::Default for State {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
     }
 
     impl State {
@@ -61,11 +66,6 @@ pub mod paco_rnd_pd {
     }
 }
 
-impl core::default::Default for State {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 pub mod paco_core_pd {
     use super::{ActuationToken, VetoReason, WitnessInput};
@@ -103,6 +103,11 @@ pub mod actuator_pd {
         pub last_applied_seq: u64,
         pub applied_count: u64,
 
+    impl core::default::Default for State {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
     }
 
     impl State {
@@ -124,11 +129,6 @@ pub mod actuator_pd {
     }
 }
 
-impl core::default::Default for State {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 #[cfg(test)]
 mod tests {
