@@ -31,6 +31,12 @@ pub mod paco_rnd_pd {
 
     pub struct State {
         pub next_seq: u64,
+
+    impl core::default::Default for State {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
     }
 
     impl State {
@@ -95,6 +101,12 @@ pub mod actuator_pd {
     pub struct State {
         pub last_applied_seq: u64,
         pub applied_count: u64,
+
+    impl core::default::Default for State {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
     }
 
     impl State {
@@ -142,11 +154,5 @@ mod tests {
         let token = paco_core_pd::verify_and_issue(&good).expect("valid witness");
         assert!(act.apply(token));
         assert!(!act.apply(token)); // replay rejected
-    }
-}
-
-impl core::default::Default for State {
-    fn default() -> Self {
-        Self::new()
     }
 }
