@@ -32,11 +32,6 @@ pub mod paco_rnd_pd {
     pub struct State {
         pub next_seq: u64,
 
-    impl core::default::Default for State {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
     }
 
     impl State {
@@ -63,6 +58,12 @@ pub mod paco_rnd_pd {
                 frame_digest,
             }
         }
+    }
+}
+
+impl core::default::Default for State {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -102,11 +103,6 @@ pub mod actuator_pd {
         pub last_applied_seq: u64,
         pub applied_count: u64,
 
-    impl core::default::Default for State {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
     }
 
     impl State {
@@ -125,6 +121,12 @@ pub mod actuator_pd {
             self.applied_count = self.applied_count.saturating_add(1);
             true
         }
+    }
+}
+
+impl core::default::Default for State {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
