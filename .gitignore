@@ -3,3 +3,5 @@ target/
 # Local telemetry captures
 flight_v2.bin
 *.csv
+
+build/
