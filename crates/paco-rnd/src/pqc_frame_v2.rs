@@ -234,6 +234,27 @@ impl<T: UnidirectionalTransport, C: HybridCryptoProvider> CyberSaRGuard<T, C> {
         }
     }
 
+    pub const fn from_chain_state(
+        transport: T,
+        crypto: C,
+        envelope: PhysicsEnvelope,
+        thermal_model: SiliconThermalModel,
+        seq: u64,
+        last_timestamp_ns: u64,
+        prev_body_hash: [u8; 32],
+    ) -> Self {
+        Self {
+            transport,
+            crypto,
+            envelope,
+            thermal_model,
+            seq,
+            last_timestamp_ns,
+            has_seen_clock: seq > 0,
+            prev_body_hash,
+        }
+    }
+
     pub const fn last_body_hash(&self) -> [u8; 32] {
         self.prev_body_hash
     }
