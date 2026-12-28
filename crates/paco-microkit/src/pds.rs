@@ -29,6 +29,12 @@ impl PacoRndPd {
     }
 }
 
+impl core::default::Default for PacoRndPd {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ProtectionDomain for PacoRndPd {
     fn init(&mut self) {
         self.initialized = true;
@@ -48,6 +54,12 @@ pub struct PacoCorePd {
 impl PacoCorePd {
     pub const fn new() -> Self {
         Self { initialized: false, veto_latched: false }
+    }
+}
+
+impl core::default::Default for PacoCorePd {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -73,6 +85,12 @@ pub struct ActuatorPd {
 impl ActuatorPd {
     pub const fn new() -> Self {
         Self { initialized: false, armed: false }
+    }
+}
+
+impl core::default::Default for ActuatorPd {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
