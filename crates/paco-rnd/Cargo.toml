@@ -16,3 +16,7 @@ paco-core = { path = "../paco-core" }
 
 [lints]
 workspace = true
+
+[[bin]]
+name = "paco_cli"
+required-features = ["pqc-flight-v2"]
