@@ -111,12 +111,6 @@ pub mod actuator_pd {
             }
         }
 
-impl core::default::Default for State {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
         pub fn apply(&mut self, token: ActuationToken) -> bool {
             if token.seq <= self.last_applied_seq {
                 return false;
