@@ -38,12 +38,6 @@ pub mod paco_rnd_pd {
             Self { next_seq: 1 }
         }
 
-impl core::default::Default for State {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
         pub fn stage_candidate(
             &mut self,
             rtt_ns: u64,
@@ -148,5 +142,11 @@ mod tests {
         let token = paco_core_pd::verify_and_issue(&good).expect("valid witness");
         assert!(act.apply(token));
         assert!(!act.apply(token)); // replay rejected
+    }
+}
+
+impl core::default::Default for State {
+    fn default() -> Self {
+        Self::new()
     }
 }
