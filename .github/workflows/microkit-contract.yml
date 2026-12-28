@@ -1,0 +1,44 @@
+name: microkit-contract
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-report:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify topology contract and h_G
+        run: python3 scripts/check_contract.py
+
+      - name: Emit build evidence report
+        run: |
+          mkdir -p build/evidence
+          {
+            echo "repo=${GITHUB_REPOSITORY}"
+            echo "sha=${GITHUB_SHA}"
+            echo "ref=${GITHUB_REF}"
+            cat build/contract/h_G.sha256
+          } > build/evidence/report.txt
+          sha256sum build/evidence/report.txt > build/evidence/report.txt.sha256
+
+      - name: Upload evidence artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: microkit-contract-evidence
+          path: |
+            build/evidence/report.txt
+            build/evidence/report.txt.sha256
+            build/contract/h_G.sha256
