@@ -1,8 +1,9 @@
 [workspace]
 resolver = "2"
 members = [
-  "crates/paco-core",
-  "crates/paco-rnd",
+    "crates/paco-core",
+    "crates/paco-rnd",
+    "crates/paco-microkit",
 ]
 
 [workspace.package]

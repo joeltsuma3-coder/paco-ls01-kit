@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<system>
+    <!-- Stage 1: 3-PD unidirectional boundary (no write-back from Actuator to Rnd) -->
+    <protection_domain name="paco_rnd" priority="50" budget="500" period="10000">
+        <program_image path="paco_rnd_pd.elf" />
+    </protection_domain>
+
+    <protection_domain name="paco_core" priority="200" budget="200" period="10000">
+        <program_image path="paco_core_pd.elf" />
+    </protection_domain>
+
+    <protection_domain name="actuator" priority="150" budget="200" period="10000">
+        <program_image path="actuator_pd.elf" />
+    </protection_domain>
+
+    <channel>
+        <end pd="paco_rnd" id="1" />
+        <end pd="paco_core" id="1" />
+    </channel>
+
+    <channel>
+        <end pd="paco_core" id="2" />
+        <end pd="actuator" id="1" />
+    </channel>
+</system>
