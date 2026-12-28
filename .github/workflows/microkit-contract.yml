@@ -42,3 +42,64 @@ jobs:
             build/evidence/report.txt
             build/evidence/report.txt.sha256
             build/contract/h_G.sha256
+
+  rust-no-std-gate:
+    runs-on: ubuntu-24.04
+    needs: verify-and-report
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Static no_std and forbid(unsafe_code) audit
+        run: python3 scripts/check_rust_gate.py
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-none
+
+      - name: Locked workspace no_std check
+        run: |
+          cargo check --workspace --locked --target aarch64-unknown-none
+          cargo clippy --workspace --locked --target aarch64-unknown-none -- -D warnings -D unsafe_code
+
+  microkit-sdk-synth:
+    runs-on: ubuntu-24.04
+    needs: [verify-and-report, rust-no-std-gate]
+    if: ${{ vars.MICROKIT_SDK_IMAGE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Synthesize Microkit images in pinned SDK container
+        env:
+          MICROKIT_SDK_IMAGE: ${{ vars.MICROKIT_SDK_IMAGE }}
+          MICROKIT_BOARD: ${{ vars.MICROKIT_BOARD || 'qemu_virt_aarch64' }}
+          MICROKIT_CONFIG: ${{ vars.MICROKIT_CONFIG || 'debug' }}
+        run: |
+          mkdir -p build/sdk
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            -w /work \
+            "${MICROKIT_SDK_IMAGE}" \
+            microkit \
+              microkit/paco_stage1.system \
+              --search-path build/sdk \
+              --board "${MICROKIT_BOARD}" \
+              --config "${MICROKIT_CONFIG}" \
+              -o build/sdk/loader.img \
+              -r build/sdk/report.txt
+
+      - name: Hash synthesized SDK artifacts
+        run: |
+          (cd build/sdk && sha256sum * > SHA256SUMS)
+          cat build/sdk/SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microkit-sdk-artifacts
+          path: |
+            build/sdk/loader.img
+            build/sdk/report.txt
+            build/sdk/SHA256SUMS
