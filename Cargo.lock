@@ -7,6 +7,10 @@ name = "paco-core"
 version = "0.1.0"
 
 [[package]]
+name = "paco-microkit"
+version = "0.1.0"
+
+[[package]]
 name = "paco-rnd"
 version = "0.1.0"
 dependencies = [
