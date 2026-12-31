@@ -36,3 +36,9 @@ python3 scripts/check_rust_gate.py
 # Locked workspace check (requires the aarch64-unknown-none target)
 cargo check --workspace --locked --target aarch64-unknown-none
 cargo test --workspace --locked
+
+### Reference Edge Target (User-Space `aarch64`)
+* **Portability:** `paco-core` is `no_std` and `#![forbid(unsafe_code)]`, allowing the deterministic admission engine to execute on real `aarch64` Linux/Android targets (including mobile edge devices, SBCs, and gateways) as a user-space sidecar or daemon.
+* **Stress & Telemetry Validation:** Real ARM64 hardware enables live soak testing of admission invariants, fail-closed quarantine behavior, and Flight-v2 receipt flows without waiting on custom bare-metal boards.
+* **Incremental Isolation Path:** Keeping `microkit/` and topology contracts decoupled from core policy logic lets the same crate target future seL4 Microkit or enclave builds without rewriting business rules.
+* **Boundary:** User-space execution proves portability and logic correctness—not kernel-enforced isolation, formal proof, or hardware attestation.
