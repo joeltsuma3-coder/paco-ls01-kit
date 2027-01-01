@@ -7,3 +7,9 @@ edition = "2021"
 path = "src/lib.rs"
 
 [lints]
+
+[dependencies]
+paco-core = { path = "../paco-core", optional = true }
+
+[features]
+experimental-ssm = ["dep:paco-core", "paco-core/experimental-ssm"]
