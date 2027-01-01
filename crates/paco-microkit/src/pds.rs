@@ -157,3 +157,69 @@ impl<const A: usize> ActuatorReceiptBridge<A> {
         PdAction::None
     }
 }
+
+#[cfg(all(test, feature = "experimental-ssm"))]
+mod bridge_tests {
+    use super::*;
+    use paco_core::reflex_ssm::{FixedQ16, TripKind};
+    use paco_core::ActuatorReceipt;
+
+    fn make_bridge() -> ActuatorReceiptBridge<1> {
+        ActuatorReceiptBridge {
+            last_epoch: 0,
+            last_seq: 0,
+            last_action: [FixedQ16::ZERO; 1],
+            latched_veto: false,
+            last_trip_kind: None,
+        }
+    }
+
+    #[test]
+    fn trip_latches_veto_and_disarms_pd() {
+        let mut pd = ActuatorPd::new();
+        pd.init();
+        pd.armed = true;
+        let mut bridge = make_bridge();
+
+        let receipt = ActuatorReceipt {
+            epoch: 1,
+            seq: 1,
+            action: [FixedQ16::ZERO; 1],
+            tripped: true,
+            trip_kind: Some(TripKind::StateEnvelope),
+        };
+
+        assert_eq!(bridge.ingest(&mut pd, &receipt), PdAction::VetoStop);
+        assert!(bridge.latched_veto);
+        assert!(!pd.armed);
+        assert_eq!(bridge.last_trip_kind, Some(TripKind::StateEnvelope));
+    }
+
+    #[test]
+    fn non_monotonic_receipt_latches_veto() {
+        let mut pd = ActuatorPd::new();
+        pd.init();
+        pd.armed = true;
+        let mut bridge = make_bridge();
+
+        let ok_receipt = ActuatorReceipt {
+            epoch: 1,
+            seq: 2,
+            action: [FixedQ16::ZERO; 1],
+            tripped: false,
+            trip_kind: None,
+        };
+        assert_eq!(bridge.ingest(&mut pd, &ok_receipt), PdAction::None);
+
+        let replay = ActuatorReceipt {
+            epoch: 1,
+            seq: 2,
+            action: [FixedQ16::ZERO; 1],
+            tripped: false,
+            trip_kind: None,
+        };
+        assert_eq!(bridge.ingest(&mut pd, &replay), PdAction::VetoStop);
+        assert!(bridge.latched_veto);
+        assert!(!pd.armed);
+    }
+}
