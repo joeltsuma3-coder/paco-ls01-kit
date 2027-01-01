@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aroesovereign.net/schemas/paco-microkit-binding-v0.1.json",
+  "title": "PACO Rogue-AI Containment Tier 2 Binding Contract",
+  "description": "Draft binding contract tying a Tier 0/2 receipt bundle to a Linux/CI Microkit QEMU virt run. Does not attest kernel revocation until populated by CI.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "attestation_tier",
+    "receipt_chain_head",
+    "target",
+    "microkit_sdk",
+    "artifacts",
+    "pd_fault_map"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "0.1.0-draft" },
+    "attestation_tier": {
+      "enum": ["TIER0_HOST_SIM", "TIER2_QEMU_VIRT_PENDING", "TIER2_QEMU_VIRT_VERIFIED"]
+    },
+    "receipt_chain_head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "target": {
+      "type": "object",
+      "required": ["arch", "platform", "baseline_pr", "baseline_commit"],
+      "additionalProperties": false,
+      "properties": {
+        "arch": { "const": "aarch64" },
+        "platform": { "const": "qemu_virt_aarch64" },
+        "baseline_pr": { "type": "string" },
+        "baseline_commit": { "pattern": "^[0-9a-f]{7,40}$" }
+      }
+    },
+    "microkit_sdk": {
+      "type": "object",
+      "required": ["version_pin", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "version_pin": { "type": "string", "minLength": 1 },
+        "sha256": { "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "required": ["system_xml_sha256", "loader_img_sha256", "serial_log_sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "system_xml_sha256": { "pattern": "^[0-9a-f]{64}$" },
+        "loader_img_sha256": { "pattern": "^[0-9a-f]{64}$" },
+        "serial_log_sha256": { "pattern": "^[0-9a-f]{64}$" },
+        "signature_alg": { "enum": ["ed25519", "ml-dsa-65", "none"] },
+        "signature_b64": { "type": "string" }
+      }
+    },
+    "pd_fault_map": {
+      "type": "object",
+      "required": ["worker_pd", "guard_pd", "monitor_pd", "actuator_pd", "cutoff_seq", "revoked_state"],
+      "additionalProperties": false,
+      "properties": {
+        "worker_pd": { "type": "string" },
+        "guard_pd": { "type": "string" },
+        "monitor_pd": { "type": "string" },
+        "actuator_pd": { "type": "string" },
+        "cutoff_seq": { "type": "integer", "minimum": 1 },
+        "revoked_state": { "const": "PD_STOPPED_REVOKED" }
+      }
+    }
+  }
+}
