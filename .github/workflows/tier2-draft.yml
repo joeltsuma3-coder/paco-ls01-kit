@@ -1,0 +1,30 @@
+name: Tier 2 Draft Verification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  host-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run workspace host tests & contract script
+        run: |
+          cargo test --workspace --locked
+          ./scripts/run-demo.sh
+
+  # Enable once MICROKIT_SDK pinning and .system path are confirmed on CI.
+  microkit-draft-check:
+    runs-on: ubuntu-latest
+    needs: host-gates
+    if: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-none
+      - name: Cross-build Rust crates for bare-metal target
+        run: make TARGET=aarch64-unknown-none rust-target
