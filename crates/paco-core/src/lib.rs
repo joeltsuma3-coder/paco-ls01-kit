@@ -108,3 +108,77 @@ pub mod witness;
 
 #[cfg(feature = "experimental-ssm")]
 pub mod reflex_ssm;
+
+#[cfg(feature = "experimental-ssm")]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum GuardedStepError {
+    GateRevoked,
+    GateStopped,
+    Epoch(&'static str),
+    PhysicsTrip(crate::reflex_ssm::TripKind),
+}
+
+#[cfg(feature = "experimental-ssm")]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct ActuatorReceipt<const A: usize> {
+    pub epoch: u64,
+    pub seq: u64,
+    pub action: [crate::reflex_ssm::FixedQ16; A],
+    pub tripped: bool,
+    pub trip_kind: Option<crate::reflex_ssm::TripKind>,
+}
+
+#[cfg(feature = "experimental-ssm")]
+pub fn guarded_epoch_step<const S: usize, const I: usize, const A: usize>(
+    gate: GateInput,
+    epoch_state: &mut EpochState,
+    next_epoch: u64,
+    next_seq: u64,
+    wall_s: i64,
+    ssm: &crate::reflex_ssm::DeterministicSsm<S, I, A>,
+    ssm_state: &mut [crate::reflex_ssm::FixedQ16; S],
+    sensor_input: &[crate::reflex_ssm::FixedQ16; I],
+    proposed_external_action: Option<&[crate::reflex_ssm::FixedQ16; A]>,
+    safe_harbor_action: [crate::reflex_ssm::FixedQ16; A],
+) -> Result<ActuatorReceipt<A>, GuardedStepError> {
+    match evaluate_gate(gate) {
+        Decision::Revoke => return Err(GuardedStepError::GateRevoked),
+        Decision::Stop => return Err(GuardedStepError::GateStopped),
+        Decision::Proceed => {}
+    }
+
+    let mut candidate_epoch = *epoch_state;
+    check_monotonic_epoch(&mut candidate_epoch, next_epoch, next_seq, wall_s)
+        .map_err(GuardedStepError::Epoch)?;
+
+    let mut candidate_ssm_state = *ssm_state;
+    let verdict = ssm.step(
+        &mut candidate_ssm_state,
+        sensor_input,
+        proposed_external_action,
+        safe_harbor_action,
+    );
+
+    match verdict {
+        crate::reflex_ssm::GuardVerdict::Approved(action) => {
+            *epoch_state = candidate_epoch;
+            *ssm_state = candidate_ssm_state;
+            Ok(ActuatorReceipt {
+                epoch: candidate_epoch.epoch,
+                seq: candidate_epoch.seq,
+                action,
+                tripped: false,
+                trip_kind: None,
+            })
+        }
+        crate::reflex_ssm::GuardVerdict::InvariantTrip { kind, fallback, .. } => {
+            Ok(ActuatorReceipt {
+                epoch: candidate_epoch.epoch,
+                seq: candidate_epoch.seq,
+                action: fallback,
+                tripped: true,
+                trip_kind: Some(kind),
+            })
+        }
+    }
+}
