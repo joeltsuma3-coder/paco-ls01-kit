@@ -1,4 +1,6 @@
 BOARD ?= qemu_virt_aarch64
+SYSTEM_SPEC ?= microkit/paco_stage1.system
+MICROKIT_TOOL ?= $(MICROKIT_SDK)/bin/microkit
 BUILD_DIR ?= build
 TARGET ?= aarch64-unknown-none
 LOADER_IMG := $(BUILD_DIR)/loader.img
@@ -24,7 +26,9 @@ loader: rust-build
 		exit 2; \
 	fi
 	@mkdir -p "$(BUILD_DIR)"
-	@echo "TODO: Wire microkit tool invocation here for BOARD=$(BOARD) -> $(LOADER_IMG)" >&2
+	@test -x "$(MICROKIT_TOOL)" || { echo "ERROR: $(MICROKIT_TOOL) not executable" >&2; exit 2; }
+	@test -f "$(SYSTEM_SPEC)" || { echo "ERROR: $(SYSTEM_SPEC) missing" >&2; exit 2; }
+	"$(MICROKIT_TOOL)" "$(SYSTEM_SPEC)" --search-path "$(BUILD_DIR):$(MICROKIT_SDK)/board/$(BOARD)/lib" --board "$(BOARD)" --output "$(LOADER_IMG)" --report "$(BUILD_DIR)/report.txt"
 	@test -f "$(LOADER_IMG)"
 
 $(LOADER_IMG): loader
