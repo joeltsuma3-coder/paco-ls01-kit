@@ -1,0 +1,40 @@
+name: Tier 2 Microkit QEMU Virt (Gated)
+
+on:
+  workflow_dispatch:
+    inputs:
+      microkit_sdk_url:
+        description: "Pinned seL4/microkit Linux x86_64 tar.gz URL"
+        required: true
+      microkit_sdk_sha256:
+        description: "Expected SHA-256 of the SDK tarball"
+        required: true
+
+jobs:
+  tier2-qemu-virt:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install QEMU aarch64 and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-arm make python3 curl ca-certificates
+
+      - name: Download & verify pinned MICROKIT_SDK
+        env:
+          SDK_URL: ${{ inputs.microkit_sdk_url }}
+          SDK_SHA256: ${{ inputs.microkit_sdk_sha256 }}
+        run: |
+          curl -fsSL "$SDK_URL" -o "$RUNNER_TEMP/microkit-sdk.tar.gz"
+          echo "${SDK_SHA256}  $RUNNER_TEMP/microkit-sdk.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/microkit-sdk"
+          tar -xzf "$RUNNER_TEMP/microkit-sdk.tar.gz" -C "$RUNNER_TEMP/microkit-sdk" --strip-components=1
+          echo "MICROKIT_SDK=$RUNNER_TEMP/microkit-sdk" >> "$GITHUB_ENV"
+
+      - name: Smoke-check Microkit tool & binding guard
+        run: |
+          ls -la "$MICROKIT_SDK"
+          python3 demos/rogue-ai-containment/verify_containment.py
+          python3 demos/rogue-ai-containment/check_binding.py
