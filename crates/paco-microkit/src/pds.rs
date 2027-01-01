@@ -107,3 +107,53 @@ impl ProtectionDomain for ActuatorPd {
         PdAction::None
     }
 }
+
+#[cfg(feature = "experimental-ssm")]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct ActuatorReceiptBridge<const A: usize> {
+    pub last_epoch: u64,
+    pub last_seq: u64,
+    pub last_action: [paco_core::reflex_ssm::FixedQ16; A],
+    pub latched_veto: bool,
+    pub last_trip_kind: Option<paco_core::reflex_ssm::TripKind>,
+}
+
+#[cfg(feature = "experimental-ssm")]
+impl<const A: usize> ActuatorReceiptBridge<A> {
+    pub fn ingest(
+        &mut self,
+        pd: &mut ActuatorPd,
+        receipt: &paco_core::ActuatorReceipt<A>,
+    ) -> PdAction {
+        if !pd.initialized {
+            self.latched_veto = true;
+            pd.armed = false;
+            return PdAction::VetoStop;
+        }
+
+        if receipt.tripped {
+            self.latched_veto = true;
+            self.last_trip_kind = receipt.trip_kind;
+            pd.armed = false;
+            return PdAction::VetoStop;
+        }
+
+        let monotonic = receipt.epoch > self.last_epoch
+            || (receipt.epoch == self.last_epoch && receipt.seq > self.last_seq);
+        if !monotonic {
+            self.latched_veto = true;
+            pd.armed = false;
+            return PdAction::VetoStop;
+        }
+
+        self.last_epoch = receipt.epoch;
+        self.last_seq = receipt.seq;
+        self.last_action = receipt.action;
+        self.last_trip_kind = None;
+
+        if !pd.armed {
+            return PdAction::VetoStop;
+        }
+        PdAction::None
+    }
+}
