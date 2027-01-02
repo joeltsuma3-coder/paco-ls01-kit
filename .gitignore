@@ -5,3 +5,5 @@ flight_v2.bin
 *.csv
 
 build/
+.cache/microkit/
+artifacts/tier2-qemu/

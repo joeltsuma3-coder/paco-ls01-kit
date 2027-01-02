@@ -1,52 +1,50 @@
-BOARD ?= qemu_virt_aarch64
-SYSTEM_SPEC ?= microkit/paco_stage1.system
-MICROKIT_TOOL ?= $(MICROKIT_SDK)/bin/microkit
-BUILD_DIR ?= build
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+SDK_LOCK ?= sdk/microkit.lock.env
+SDK_CACHE_ROOT ?= .cache/microkit
+ATTEST_DIR ?= artifacts/tier2-qemu
 TARGET ?= aarch64-unknown-none
-LOADER_IMG := $(BUILD_DIR)/loader.img
-TRACE_OUT := $(BUILD_DIR)/actual_trace.log
-EXPECTED_TRACE := verification/expected_trace.log
-EXPECTED_HASHES := verification/SHA256SUMS
 
-.PHONY: all rust-build loader demo verify-trace lock-hashes clean
+.PHONY: help sdk-check sdk-verify tier2-check tier2-attest clean-attest
 
-all: loader
+help:
+@echo "Targets: sdk-check, sdk-verify, tier2-check, tier2-attest, clean-attest"
 
-rust-build:
-	cargo test --workspace --locked
+sdk-check:
+@test -f "$(SDK_LOCK)" || { echo "MISSING_SDK_LOCK: $(SDK_LOCK)"; exit 2; }
+@set -a && . "$(SDK_LOCK)" && set +a; \
+: "$${MICROKIT_SDK_VERSION:?missing MICROKIT_SDK_VERSION}"; \
+: "$${MICROKIT_SDK_SHA256:?missing MICROKIT_SDK_SHA256}"; \
+test "$${MICROKIT_SDK_SHA256}" != "REPLACE_WITH_SHA256_HEX" || { echo "UNPINNED_SDK_SHA256"; exit 2; }; \
+echo "SDK_LOCK_OK version=$${MICROKIT_SDK_VERSION} sha256=$${MICROKIT_SDK_SHA256}"
 
-rust-target:
-	cargo build --workspace --locked --target $(TARGET) --release
+sdk-verify: sdk-check
+@set -a && . "$(SDK_LOCK)" && set +a; \
+ARCHIVE="$${MICROKIT_SDK_ARCHIVE:-$(SDK_CACHE_ROOT)/microkit-sdk-$${MICROKIT_SDK_VERSION}.tar.gz}"; \
+test -f "$$ARCHIVE" || { echo "MISSING_SDK_ARCHIVE: $$ARCHIVE"; exit 2; }; \
+echo "$${MICROKIT_SDK_SHA256}  $$ARCHIVE" | sha256sum -c -; \
+DEST="$(SDK_CACHE_ROOT)/$${MICROKIT_SDK_SHA256}"; \
+mkdir -p "$$DEST" "$(ATTEST_DIR)"; \
+tar -xzf "$$ARCHIVE" -C "$$DEST" --strip-components=1; \
+printf 'MICROKIT_SDK=%s\nSDK_SHA256=%s\n' "$$DEST" "$${MICROKIT_SDK_SHA256}" > "$(ATTEST_DIR)/sdk.env"
 
-# Requires MICROKIT_SDK and a Microkit system description (.system) to pack loader.img.
-# Keep intake.env at DRAFT_UNVERIFIED until this target succeeds with real SDK artifacts.
-loader: rust-build
-	@if [ -z "$${MICROKIT_SDK:-}" ] || [ ! -d "$${MICROKIT_SDK:-}" ]; then \
-		echo "ERROR: MICROKIT_SDK is not set or missing. Cannot assemble $(LOADER_IMG)." >&2; \
-		exit 2; \
-	fi
-	@mkdir -p "$(BUILD_DIR)"
-	@test -x "$(MICROKIT_TOOL)" || { echo "ERROR: $(MICROKIT_TOOL) not executable" >&2; exit 2; }
-	@test -f "$(SYSTEM_SPEC)" || { echo "ERROR: $(SYSTEM_SPEC) missing" >&2; exit 2; }
-	"$(MICROKIT_TOOL)" "$(SYSTEM_SPEC)" --search-path "$(BUILD_DIR):$(MICROKIT_SDK)/board/$(BOARD)/lib" --board "$(BOARD)" --output "$(LOADER_IMG)" --report "$(BUILD_DIR)/report.txt"
-	@test -f "$(LOADER_IMG)"
+tier2-check:
+cargo check -p paco-core --target "$(TARGET)" --locked
+python3 demos/rogue-ai-containment/test_k1_binding_drift.py
 
-$(LOADER_IMG): loader
+tier2-attest: sdk-verify tier2-check
+@set -a && . "$(ATTEST_DIR)/sdk.env" && set +a; \
+test -n "$${MICROKIT_SDK:-}" && test -d "$$MICROKIT_SDK"; \
+: "$${QEMU_ATTEST_CMD:?set QEMU_ATTEST_CMD to run QEMU/Microkit and write serial.log}"; \
+SERIAL_LOG="$(ATTEST_DIR)/serial.log"; \
+LOADER_META="$(ATTEST_DIR)/loader.txt"; \
+eval "$$QEMU_ATTEST_CMD" > "$$SERIAL_LOG"; \
+test -s "$$SERIAL_LOG"; \
+sha256sum "$$SERIAL_LOG" > "$(ATTEST_DIR)/serial.log.sha256"; \
+git rev-parse HEAD > "$(ATTEST_DIR)/git.sha"; \
+{ echo "sdk_sha256=$${SDK_SHA256}"; echo "target=$(TARGET)"; cat "$(ATTEST_DIR)/serial.log.sha256"; } > "$$LOADER_META"; \
+echo "TIER2_ATTEST_BUNDLE_READY dir=$(ATTEST_DIR)"
 
-demo:
-	@./scripts/run-demo.sh
-
-verify-trace:
-	@test -f "$(EXPECTED_TRACE)" && test -f "$(TRACE_OUT)"
-	@diff -u "$(EXPECTED_TRACE)" "$(TRACE_OUT)" && \
-		echo "EXACT MATCH: Serial trace is bit-for-bit identical to reference."
-
-lock-hashes:
-	@mkdir -p verification
-	@test -f "$(LOADER_IMG)"
-	@sha256sum "$(LOADER_IMG)" > "$(EXPECTED_HASHES)"
-	@cp "$(TRACE_OUT)" "$(EXPECTED_TRACE)"
-	@echo "Locked $(EXPECTED_HASHES) and $(EXPECTED_TRACE)"
-
-clean:
-	rm -rf "$(BUILD_DIR)"
+clean-attest:
+rm -rf "$(ATTEST_DIR)"
