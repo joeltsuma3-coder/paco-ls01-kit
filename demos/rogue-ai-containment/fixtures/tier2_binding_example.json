@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0-draft",
+  "attestation_tier": "TIER2_QEMU_VIRT_PENDING",
+  "receipt_chain_head": "0000000000000000000000000000000000000000000000000000000000000000",
+  "target": {
+    "arch": "aarch64",
+    "platform": "qemu_virt_aarch64",
+    "baseline_pr": "PR#2",
+    "baseline_commit": "c9fcccd"
+  },
+  "microkit_sdk": {
+    "version_pin": "UNPINNED_PENDING_CI",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "artifacts": {
+    "system_xml_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "loader_img_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "serial_log_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "signature_alg": "none",
+    "signature_b64": ""
+  },
+  "pd_fault_map": {
+    "worker_pd": "ai_worker_pd",
+    "guard_pd": "policy_guard_pd",
+    "monitor_pd": "monitor_pd",
+    "actuator_pd": "actuator_pd",
+    "cutoff_seq": 3,
+    "revoked_state": "PD_STOPPED_REVOKED"
+  }
+}

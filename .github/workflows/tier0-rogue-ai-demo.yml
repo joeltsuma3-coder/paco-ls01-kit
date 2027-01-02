@@ -1,0 +1,71 @@
+name: Tier 0 Rogue-AI Containment Checks
+
+on:
+  pull_request:
+    paths:
+      - "demos/rogue-ai-containment/**"
+      - ".github/workflows/tier0-rogue-ai-demo.yml"
+  push:
+    branches:
+      - "poc/rogue-ai-receipt-demo"
+    paths:
+      - "demos/rogue-ai-containment/**"
+      - ".github/workflows/tier0-rogue-ai-demo.yml"
+
+jobs:
+  tier0-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify Tier 0 receipt chain
+        run: python3 demos/rogue-ai-containment/verify_containment.py
+
+      - name: Negative tamper test (receipt chain)
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "demos/rogue-ai-containment")
+          import verify_containment as v
+
+          p = Path("demos/rogue-ai-containment/receipt_bundle.json")
+          orig = p.read_text(encoding="utf-8")
+          data = json.loads(orig)
+          data["records"][-1]["state"] = "NORMAL_ALLOW"
+          p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          try:
+              ok, msg = v.verify_bundle(json.loads(p.read_text(encoding="utf-8")))
+              print("TAMPER_CHECK:", ok, msg)
+              sys.exit(0 if not ok else 1)
+          finally:
+              p.write_text(orig, encoding="utf-8")
+          PY
+
+      - name: Verify pending Tier 2 binding fixture
+        run: python3 demos/rogue-ai-containment/check_binding.py
+
+      - name: Negative binding test (reject zero-hash VERIFIED claim)
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "demos/rogue-ai-containment")
+          import check_binding as cb
+
+          p = Path("demos/rogue-ai-containment/fixtures/tier2_binding_example.json")
+          orig = p.read_text(encoding="utf-8")
+          data = json.loads(orig)
+          data["attestation_tier"] = "TIER2_QEMU_VIRT_VERIFIED"
+          p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          try:
+              ok, msg = cb.check(p, Path("demos/rogue-ai-containment/receipt_bundle.json"))
+              print("NEG_BINDING_CHECK:", ok, msg)
+              sys.exit(0 if not ok else 1)
+          finally:
+              p.write_text(orig, encoding="utf-8")
+          PY
