@@ -1,0 +1,54 @@
+name: Tier 2 Attestation (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      qemu_attest_cmd:
+        description: "Command that runs QEMU/Microkit and writes serial.log to stdout"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate pinned SDK lock
+        run: make sdk-check
+
+      - name: Install Rust bare-metal target & QEMU
+        run: |
+          rustup target add aarch64-unknown-none
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-aarch64
+
+      - name: Stage & verify pinned Microkit SDK archive
+        env:
+          SDK_LOCK: sdk/microkit.lock.env
+          SDK_CACHE_ROOT: .cache/microkit
+        run: |
+          set -euo pipefail
+          set -a && . "$SDK_LOCK" && set +a
+          test -n "${MICROKIT_SDK_URL:-}"
+          mkdir -p "$SDK_CACHE_ROOT"
+          ARCHIVE="$SDK_CACHE_ROOT/microkit-sdk-${MICROKIT_SDK_VERSION}.tar.gz"
+          curl -fsSL "$MICROKIT_SDK_URL" -o "$ARCHIVE"
+          echo "${MICROKIT_SDK_SHA256}  ${ARCHIVE}" | sha256sum -c -
+          echo "MICROKIT_SDK_ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+
+      - name: Run verified SDK, target check, and QEMU attestation bundle
+        env:
+          QEMU_ATTEST_CMD: ${{ inputs.qemu_attest_cmd }}
+        run: make tier2-attest
+
+      - name: Upload Tier 2 attestation bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier2-qemu-attestation-${{ github.sha }}
+          path: artifacts/tier2-qemu/
+          if-no-files-found: error
